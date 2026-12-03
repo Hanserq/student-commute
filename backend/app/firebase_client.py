@@ -4,10 +4,23 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
 import firebase_admin
 from firebase_admin import credentials
+
+
+def load_local_env() -> None:
+    """Load .env files locally without overriding Vercel/system env vars."""
+    backend_dir = Path(__file__).resolve().parent.parent
+    repo_root = backend_dir.parent
+    load_dotenv(backend_dir / ".env", override=False)
+    load_dotenv(repo_root / ".env", override=False)
+
+
+load_local_env()
 
 
 def is_firebase_configured() -> bool:
