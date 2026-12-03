@@ -5,6 +5,7 @@ import type { User } from "firebase/auth";
 import { CommuteMap } from "@/components/CommuteMap";
 import { GroupsPanel } from "@/components/GroupsPanel";
 import { RebalanceFeed } from "@/components/RebalanceFeed";
+import { RoadDiorama } from "@/components/RoadDiorama";
 import { SavingsStrip } from "@/components/SavingsStrip";
 import { TripForm } from "@/components/TripForm";
 import {
@@ -14,7 +15,18 @@ import {
   subscribeAuth,
 } from "@/lib/firebase-client";
 import type { Location, ScenarioSnapshot, TripCreate } from "@/lib/types";
-import { Car, Database, LogIn, LogOut, RotateCcw, Sparkles, Zap } from "lucide-react";
+import { LogIn, LogOut, RotateCcw, Sparkles, Zap } from "lucide-react";
+
+function BrandMark() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <rect x="2" y="11" width="22" height="8" rx="3" fill="currentColor" />
+      <path d="M6 11 L9.5 5.5 L16.5 5.5 L20 11 Z" fill="currentColor" />
+      <circle cx="7.5" cy="20" r="2.6" fill="#1b4d3e" stroke="#fffdf9" strokeWidth="1.4" />
+      <circle cx="18.5" cy="20" r="2.6" fill="#1b4d3e" stroke="#fffdf9" strokeWidth="1.4" />
+    </svg>
+  );
+}
 
 export default function HomePage() {
   const [snapshot, setSnapshot] = useState<ScenarioSnapshot | null>(null);
@@ -41,7 +53,6 @@ export default function HomePage() {
       const locData = (await locRes.json()) as Record<string, Location>;
       let stateData = (await stateRes.json()) as ScenarioSnapshot;
 
-      // Auto-seed the 36-student rush demo on first visit if completely empty
       if (stateData.trips.length === 0 && stateData.rebalance_log.length === 0) {
         const seedRes = await fetch("/api/demo/seed?auto_match=true", { method: "POST" });
         stateData = (await seedRes.json()) as ScenarioSnapshot;
@@ -76,7 +87,7 @@ export default function HomePage() {
       setSnapshot(data);
       setSelectedGroupId(null);
       setToast({
-        msg: `Seeded ${data.trips.length} student commutes and matched ${data.savings.matched_students} students into ${data.groups.length} shared vehicles.`,
+        msg: `Seeded ${data.trips.length} morning commutes and paired ${data.savings.matched_students} students into ${data.groups.length} shared vehicles.`,
       });
     } catch (err) {
       setToast({ msg: err instanceof Error ? err.message : "Seed failed", error: true });
@@ -108,7 +119,7 @@ export default function HomePage() {
       const data = (await res.json()) as ScenarioSnapshot;
       setSnapshot(data);
       setSelectedGroupId(null);
-      setToast({ msg: "Cleared all trips, groups, and rebalance events." });
+      setToast({ msg: "Cleared all trips, boarding passes, and dispatch events." });
     } finally {
       setActionBusy(false);
     }
@@ -132,7 +143,7 @@ export default function HomePage() {
       setToast({
         msg:
           created.status === "matched"
-            ? `${created.student_name} registered and matched into ${created.group_id}!`
+            ? `${created.student_name} registered and paired into ${created.group_id}.`
             : `${created.student_name} registered (${created.unmatched_reason ?? "pending match"}).`,
       });
     } catch (err) {
@@ -158,7 +169,10 @@ export default function HomePage() {
         throw new Error(body.detail || "Cancellation failed");
       }
       setSnapshot(body.snapshot as ScenarioSnapshot);
-      if (selectedGroupId && !body.snapshot.groups.some((g: { group_id: string }) => g.group_id === selectedGroupId)) {
+      if (
+        selectedGroupId &&
+        !body.snapshot.groups.some((g: { group_id: string }) => g.group_id === selectedGroupId)
+      ) {
         setSelectedGroupId(null);
       }
       setToast({ msg: body.event.summary });
@@ -186,30 +200,31 @@ export default function HomePage() {
 
   return (
     <main className="app-shell">
-      <header className="topbar">
-        <div className="brand-wrap">
-          <div className="brand-icon">
-            <Car size={22} />
+      <header className="masthead">
+        <div className="masthead-left">
+          <div className="masthead-emblem">
+            <BrandMark />
           </div>
           <div>
-            <div className="brand-title">Student Commute Matcher</div>
-            <div className="brand-sub">
-              Route matching, seat & detour enforcement, cancellation rebalancing, and gate impact
-            </div>
+            <div className="masthead-kicker">Campus Mobility Dispatch</div>
+            <h1 className="masthead-title">Student Commute Matcher</h1>
+            <p className="masthead-sub">
+              Coordinated carpools, strict detour & seat bounds, live cancellation rescue
+            </p>
           </div>
         </div>
 
-        <div className="topbar-actions">
-          <span className={`status-pill ${snapshot?.storage === "firestore" ? "" : "memory"}`}>
-            <Database size={13} />
-            {snapshot?.storage === "firestore" ? "Firestore Live" : "In-Memory Mode"}
+        <div className="masthead-actions">
+          <span className={`storage-badge ${snapshot?.storage === "firestore" ? "" : "memory"}`}>
+            <span className="status-dot" />
+            {snapshot?.storage === "firestore" ? "FIRESTORE LIVE" : "IN-MEMORY DEMO"}
           </span>
 
-          <button className="btn btn-emerald" disabled={actionBusy} onClick={handleSeed}>
+          <button className="btn btn-forest" disabled={actionBusy} onClick={handleSeed}>
             <Sparkles size={15} /> Load 36 Rush Commutes
           </button>
 
-          <button className="btn btn-primary" disabled={actionBusy} onClick={handleMatch}>
+          <button className="btn btn-terracotta" disabled={actionBusy} onClick={handleMatch}>
             <Zap size={15} /> Match Routes
           </button>
 
@@ -218,7 +233,7 @@ export default function HomePage() {
           </button>
 
           {user ? (
-            <div className="user-chip">
+            <div className="user-pill">
               {user.photoURL && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={user.photoURL} alt={user.displayName ?? "Student"} className="user-avatar" />
@@ -230,14 +245,14 @@ export default function HomePage() {
             </div>
           ) : (
             <button className="btn" onClick={() => void handleGoogleSignIn()}>
-              <LogIn size={15} /> Sign in with Google
+              <LogIn size={15} /> Google Sign-In
             </button>
           )}
         </div>
       </header>
 
       {toast && (
-        <div className={`toast ${toast.error ? "error" : ""}`}>
+        <div className={`dispatch-toast ${toast.error ? "error" : ""}`}>
           <span>{toast.msg}</span>
           <button className="btn btn-sm" onClick={() => setToast(null)}>
             Dismiss
@@ -246,13 +261,14 @@ export default function HomePage() {
       )}
 
       {loading || !snapshot ? (
-        <div className="empty-state">Loading campus commute network...</div>
+        <div className="empty-box">Loading campus transit network...</div>
       ) : (
         <>
+          <RoadDiorama savings={snapshot.savings} />
           <SavingsStrip savings={snapshot.savings} />
 
-          <div className="main-grid">
-            <div className="column-stack">
+          <div className="workspace-grid">
+            <div className="stack-col">
               <CommuteMap
                 locations={locations}
                 groups={snapshot.groups}
@@ -268,7 +284,7 @@ export default function HomePage() {
               />
             </div>
 
-            <div className="column-stack">
+            <div className="stack-col">
               <GroupsPanel
                 groups={snapshot.groups}
                 selectedGroupId={selectedGroupId}

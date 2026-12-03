@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import type { Location, TripCreate, TripDirection, TripRole } from "@/lib/types";
-import { PlusCircle } from "lucide-react";
 
 interface TripFormProps {
   locations: Record<string, Location>;
@@ -12,6 +11,37 @@ interface TripFormProps {
 }
 
 const ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+function RoleIllustration({ role }: { role: TripRole }) {
+  if (role === "driver") {
+    return (
+      <svg width="42" height="24" viewBox="0 0 42 24" aria-hidden="true">
+        <rect x="3" y="10" width="36" height="9" rx="3" fill="currentColor" />
+        <path d="M9 10 L14 3 L28 3 L33 10 Z" fill="currentColor" />
+        <circle cx="11" cy="20" r="3.2" fill="#fffdf9" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="31" cy="20" r="3.2" fill="#fffdf9" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  if (role === "cab_pool") {
+    return (
+      <svg width="42" height="24" viewBox="0 0 42 24" aria-hidden="true">
+        <rect x="16" y="1" width="10" height="3.5" rx="1" fill="#d95d39" />
+        <rect x="3" y="10" width="36" height="9" rx="3" fill="currentColor" />
+        <path d="M10 10 L15 4 L27 4 L32 10 Z" fill="currentColor" />
+        <circle cx="11" cy="20" r="3.2" fill="#fffdf9" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="31" cy="20" r="3.2" fill="#fffdf9" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="42" height="24" viewBox="0 0 42 24" aria-hidden="true">
+      <circle cx="11" cy="18" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="31" cy="18" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M11 18 L19 10 L27 10 L31 18 M19 10 L17 6 M27 10 L29 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 export function TripForm({
   locations,
@@ -72,19 +102,43 @@ export function TripForm({
   };
 
   return (
-    <section className="panel">
-      <div className="panel-header">
+    <section className="editorial-panel">
+      <div className="panel-head">
         <div>
-          <div className="panel-title">
-            <PlusCircle size={17} color="#38bdf8" /> Register a Live Commute Trip
-          </div>
-          <div className="panel-sub">
-            Challenge 1 — Captures route, time window, seats, and max detour
-          </div>
+          <h2 className="panel-heading">Register a Commute</h2>
+          <p className="panel-caption">
+            Choose ride mode, pickup hub, departure window, and detour budget
+          </p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="form-grid">
+        <div className="field full">
+          <label>Commute Mode</label>
+          <div className="vehicle-picker">
+            {(
+              [
+                ["rider", "Need a Seat"],
+                ["driver", "Drive Car"],
+                ["cab_pool", "Split Cab"],
+              ] as const
+            ).map(([val, text]) => (
+              <button
+                key={val}
+                type="button"
+                className={`vehicle-option ${role === val ? "active" : ""}`}
+                onClick={() => {
+                  setRole(val);
+                  setSeats(val === "driver" ? 3 : 1);
+                }}
+              >
+                <RoleIllustration role={val} />
+                <span>{text}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="field">
           <label htmlFor="student-name">Student Name</label>
           <input
@@ -95,24 +149,6 @@ export function TripForm({
             placeholder="e.g. Priya Sharma"
             required
           />
-        </div>
-
-        <div className="field">
-          <label htmlFor="trip-role">Role</label>
-          <select
-            id="trip-role"
-            className="select"
-            value={role}
-            onChange={(e) => {
-              const next = e.target.value as TripRole;
-              setRole(next);
-              setSeats(next === "driver" ? 3 : 1);
-            }}
-          >
-            <option value="rider">Rider (Needs Seat)</option>
-            <option value="driver">Driver (Has Vehicle)</option>
-            <option value="cab_pool">Cab Pool (Split Auto/Cab)</option>
-          </select>
         </div>
 
         <div className="field">
@@ -147,6 +183,21 @@ export function TripForm({
         </div>
 
         <div className="field">
+          <label htmlFor="seats">
+            {role === "driver" ? "Seats Available" : "Seats Needed"}
+          </label>
+          <input
+            id="seats"
+            type="number"
+            min={1}
+            max={role === "driver" ? 6 : 4}
+            className="input"
+            value={seats}
+            onChange={(e) => setSeats(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="field">
           <label htmlFor="earliest">Earliest Departure</label>
           <input
             id="earliest"
@@ -170,23 +221,8 @@ export function TripForm({
           />
         </div>
 
-        <div className="field">
-          <label htmlFor="seats">
-            {role === "driver" ? "Seats Available" : "Seats Needed"}
-          </label>
-          <input
-            id="seats"
-            type="number"
-            min={1}
-            max={role === "driver" ? 6 : 4}
-            className="input"
-            value={seats}
-            onChange={(e) => setSeats(Number(e.target.value))}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="detour">Max Acceptable Detour ({maxDetour.toFixed(1)} km)</label>
+        <div className="field full">
+          <label htmlFor="detour">Max Acceptable Detour — {maxDetour.toFixed(1)} km</label>
           <input
             id="detour"
             type="range"
@@ -199,13 +235,13 @@ export function TripForm({
         </div>
 
         <div className="field full">
-          <label>Recurring Schedule (Reliability Affinity)</label>
+          <label>Recurring Schedule</label>
           <div className="days-row">
             {ALL_DAYS.map((day) => (
               <button
                 type="button"
                 key={day}
-                className={`day-pill ${days.includes(day) ? "on" : ""}`}
+                className={`day-chip ${days.includes(day) ? "on" : ""}`}
                 onClick={() => toggleDay(day)}
               >
                 {day}
@@ -215,7 +251,7 @@ export function TripForm({
         </div>
 
         <div className="field full">
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
+          <button type="submit" className="btn btn-forest" disabled={submitting}>
             {submitting ? "Registering & Matching..." : "Register Trip & Auto-Match"}
           </button>
         </div>
