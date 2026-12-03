@@ -13,7 +13,13 @@ __pycache__/
 *.sqlite
 *.sqlite3
 .env
-.env.local
+.env.*
+!.env.example
+
+# Firebase & Vercel secrets/artifacts
+*firebase-adminsdk*.json
+serviceAccountKey.json
+.vercel/
 
 # OS & editor files
 .DS_Store

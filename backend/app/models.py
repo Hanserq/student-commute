@@ -74,6 +74,16 @@ class TripCreate(BaseModel):
         return self
 
 
+class AuthenticatedUser(BaseModel):
+    """Verified Firebase user identity (Google Sign-In)."""
+
+    uid: str
+    email: str | None = None
+    name: str | None = None
+    picture: str | None = None
+    provider: str = "google.com"
+
+
 class Trip(TripCreate):
     """Registered trip stored in the commute matcher."""
 
@@ -83,6 +93,8 @@ class Trip(TripCreate):
     solo_distance_km: float
     solo_cost: float
     unmatched_reason: str | None = None
+    user_uid: str | None = None
+    user_email: str | None = None
 
 
 class RouteStop(BaseModel):
